@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Operations Brain · Industrial Knowledge Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0A1526;
+    --panel:#101E33;
+    --panel-2:#152840;
+    --line:#28405E;
+    --line-soft:#1A2E48;
+    --amber:#F5A623;
+    --amber-dim:#8a651f;
+    --red:#E5484D;
+    --green:#3FBF7F;
+    --text:#E8EDF4;
+    --muted:#7C8CA6;
+    --font-display:'Space Grotesk',sans-serif;
+    --font-body:'IBM Plex Sans',sans-serif;
+    --font-mono:'IBM Plex Mono',monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    background:
+      linear-gradient(var(--line-soft) 1px, transparent 1px) 0 0/40px 40px,
+      linear-gradient(90deg, var(--line-soft) 1px, transparent 1px) 0 0/40px 40px,
+      var(--navy);
+    color:var(--text);
+    font-family:var(--font-body);
+    min-height:100vh;
+  }
+  ::selection{background:var(--amber);color:var(--navy);}
+  a{color:inherit;}
+
+  /* ---- top bar ---- */
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 24px;
+    border-bottom:1px solid var(--line);
+    background:rgba(10,21,38,0.85);
+    backdrop-filter:blur(6px);
+    position:sticky;top:0;z-index:20;
+  }
+  .brand{display:flex;align-items:center;gap:12px;}
+  .brand-mark{
+    width:34px;height:34px;border:1.5px solid var(--amber);border-radius:4px;
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--font-mono);color:var(--amber);font-size:13px;font-weight:600;
+    position:relative;
+  }
+  .brand-mark::after{
+    content:'';position:absolute;inset:5px;border:1px solid var(--amber-dim);border-radius:2px;
+  }
+  .brand-text h1{font-family:var(--font-display);font-size:16px;margin:0;letter-spacing:0.02em;font-weight:600;}
+  .brand-text p{margin:0;font-size:11px;color:var(--muted);font-family:var(--font-mono);letter-spacing:0.04em;text-transform:uppercase;}
+  .stat-strip{display:flex;gap:22px;font-family:var(--font-mono);}
+  .stat{text-align:right;}
+  .stat .n{font-size:18px;color:var(--amber);font-weight:600;line-height:1;}
+  .stat .l{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;}
+  .llm-pill{
+    font-family:var(--font-mono);font-size:10px;padding:4px 9px;border-radius:20px;
+    border:1px solid var(--line);color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;
+  }
+  .llm-pill.on{border-color:var(--green);color:var(--green);}
+  .llm-pill.off{border-color:var(--amber-dim);color:var(--amber);}
+
+  /* ---- layout ---- */
+  .shell{display:flex;min-height:calc(100vh - 65px);}
+  .rail{
+    width:190px;flex-shrink:0;border-right:1px solid var(--line);
+    padding:18px 10px;display:flex;flex-direction:column;gap:4px;
+  }
+  .rail button{
+    all:unset;cursor:pointer;padding:10px 12px;border-radius:6px;
+    font-family:var(--font-display);font-size:13.5px;font-weight:500;color:var(--muted);
+    display:flex;align-items:center;gap:10px;
+    border-left:2px solid transparent;
+  }
+  .rail button:hover{color:var(--text);background:var(--panel-2);}
+  .rail button.active{color:var(--amber);background:var(--panel);border-left:2px solid var(--amber);}
+  .rail .tag{font-family:var(--font-mono);font-size:9px;color:var(--muted);opacity:.65;}
+  .rail-foot{margin-top:auto;padding:10px 12px;font-family:var(--font-mono);font-size:10px;color:var(--muted);line-height:1.6;}
+
+  .main{flex:1;padding:22px 28px;max-width:1180px;}
+  .view{display:none;}
+  .view.active{display:block;animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+
+  h2.view-title{font-family:var(--font-display);font-size:20px;margin:0 0 4px;}
+  p.view-sub{color:var(--muted);font-size:13px;margin:0 0 20px;max-width:640px;}
+
+  .btn{
+    font-family:var(--font-mono);font-size:12px;border:1px solid var(--amber);color:var(--amber);
+    background:transparent;padding:9px 16px;border-radius:5px;cursor:pointer;letter-spacing:0.03em;
+    transition:.15s;
+  }
+  .btn:hover{background:var(--amber);color:var(--navy);}
+  .btn.ghost{border-color:var(--line);color:var(--muted);}
+  .btn.ghost:hover{background:var(--panel-2);color:var(--text);}
+  .btn:disabled{opacity:.4;cursor:not-allowed;}
+
+  /* ---- COPILOT ---- */
+  .chat-wrap{display:flex;flex-direction:column;height:calc(100vh - 200px);border:1px solid var(--line);border-radius:8px;background:var(--panel);overflow:hidden;}
+  .chat-log{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:16px;}
+  .msg{max-width:78%;}
+  .msg.user{align-self:flex-end;}
+  .msg .bubble{padding:12px 14px;border-radius:8px;font-size:13.5px;line-height:1.55;}
+  .msg.user .bubble{background:var(--amber);color:var(--navy);font-weight:500;border-radius:8px 8px 2px 8px;}
+  .msg.bot .bubble{background:var(--panel-2);border:1px solid var(--line);border-radius:8px 8px 8px 2px;white-space:pre-wrap;}
+  .msg.bot .bubble .cite{color:var(--amber);font-family:var(--font-mono);font-size:11px;cursor:pointer;border-bottom:1px dotted var(--amber);}
+  .sources-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+  .source-chip{
+    font-family:var(--font-mono);font-size:10.5px;color:var(--muted);border:1px solid var(--line);
+    padding:3px 8px;border-radius:4px;cursor:pointer;
+  }
+  .source-chip:hover{border-color:var(--amber);color:var(--amber);}
+  .chat-input-row{display:flex;gap:10px;padding:14px;border-top:1px solid var(--line);background:var(--panel-2);}
+  .chat-input-row input{
+    flex:1;background:var(--navy);border:1px solid var(--line);color:var(--text);
+    padding:11px 14px;border-radius:6px;font-family:var(--font-body);font-size:13.5px;
+  }
+  .chat-input-row input:focus{outline:none;border-color:var(--amber);}
+  .suggest-row{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px 14px;}
+  .suggest-chip{
+    font-family:var(--font-mono);font-size:11px;color:var(--muted);border:1px dashed var(--line);
+    padding:5px 10px;border-radius:20px;cursor:pointer;
+  }
+  .suggest-chip:hover{color:var(--amber);border-color:var(--amber);}
+  .empty-hint{color:var(--muted);font-size:13px;text-align:center;margin-top:40px;font-family:var(--font-mono);}
+
+  /* ---- GRAPH ---- */
+  .graph-shell{display:flex;gap:16px;height:calc(100vh - 200px);}
+  .graph-canvas-wrap{flex:1;border:1px solid var(--line);border-radius:8px;background:var(--panel);position:relative;overflow:hidden;}
+  #graphSvg{width:100%;height:100%;}
+  .graph-side{width:260px;flex-shrink:0;display:flex;flex-direction:column;gap:12px;}
+  .legend{border:1px solid var(--line);border-radius:8px;padding:14px;background:var(--panel);}
+  .legend h3{margin:0 0 10px;font-family:var(--font-display);font-size:12.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;}
+  .legend-item{display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:7px;font-family:var(--font-mono);}
+  .dot{width:9px;height:9px;border-radius:2px;flex-shrink:0;}
+  .node-detail{border:1px solid var(--line);border-radius:8px;padding:14px;background:var(--panel);flex:1;overflow-y:auto;}
+  .node-detail h3{margin:0 0 8px;font-family:var(--font-mono);font-size:13px;color:var(--amber);}
+  .node-detail p{font-size:11.5px;color:var(--muted);margin:4px 0;}
+
+  /* ---- COMPLIANCE ---- */
+  .finding-card{
+    border:1px solid var(--line);border-left:3px solid var(--muted);border-radius:6px;
+    padding:14px 16px;margin-bottom:12px;background:var(--panel);
+  }
+  .finding-card.high{border-left-color:var(--red);}
+  .finding-card.medium{border-left-color:var(--amber);}
+  .finding-card.info{border-left-color:var(--green);}
+  .finding-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:6px;}
+  .finding-head h4{margin:0;font-size:13.5px;font-family:var(--font-display);font-weight:600;}
+  .sev-badge{font-family:var(--font-mono);font-size:9.5px;padding:3px 8px;border-radius:3px;text-transform:uppercase;letter-spacing:.05em;flex-shrink:0;}
+  .sev-badge.high{background:rgba(229,72,77,.15);color:var(--red);}
+  .sev-badge.medium{background:rgba(245,166,35,.15);color:var(--amber);}
+  .sev-badge.info{background:rgba(63,191,127,.15);color:var(--green);}
+  .finding-ref{font-family:var(--font-mono);font-size:10.5px;color:var(--muted);margin-bottom:8px;}
+  .finding-evidence{font-size:12px;color:var(--text);line-height:1.55;background:var(--panel-2);padding:9px 11px;border-radius:5px;font-family:var(--font-mono);}
+
+  /* ---- DOCUMENTS ---- */
+  .doc-actions{display:flex;gap:10px;margin-bottom:18px;}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;}
+  th{text-align:left;font-family:var(--font-mono);font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:8px 10px;border-bottom:1px solid var(--line);}
+  td{padding:10px;border-bottom:1px solid var(--line-soft);}
+  tr:hover td{background:var(--panel-2);}
+  .type-badge{font-family:var(--font-mono);font-size:10px;padding:2px 7px;border-radius:3px;border:1px solid var(--line);color:var(--muted);}
+  #uploadInput{display:none;}
+
+  .loading{color:var(--muted);font-family:var(--font-mono);font-size:12px;padding:20px;text-align:center;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-mark">OB</div>
+    <div class="brand-text">
+      <h1>Operations Brain</h1>
+      <p>Industrial Knowledge Intelligence</p>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:22px;">
+    <div class="stat-strip">
+      <div class="stat"><div class="n" id="statDocs">0</div><div class="l">Documents</div></div>
+      <div class="stat"><div class="n" id="statEntities">0</div><div class="l">Entities</div></div>
+      <div class="stat"><div class="n" id="statFindings">0</div><div class="l">Gaps Found</div></div>
+    </div>
+    <div class="llm-pill off" id="llmPill">extractive mode</div>
+  </div>
+</div>
+
+<div class="shell">
+  <div class="rail">
+    <button class="active" data-view="copilot">💬 Copilot <span class="tag"></span></button>
+    <button data-view="graph">◇ Knowledge Graph</button>
+    <button data-view="compliance">⚑ Compliance</button>
+    <button data-view="documents">▤ Documents</button>
+    <div class="rail-foot">
+      Industrial Knowledge<br>Intelligence Platform<br>ET AI Hackathon 2026 · PS-08
+    </div>
+  </div>
+
+  <div class="main">
+
+    <!-- COPILOT -->
+    <div class="view active" id="view-copilot">
+      <h2 class="view-title">Expert Knowledge Copilot</h2>
+      <p class="view-sub">Ask operational, maintenance, or compliance questions across the full document corpus. Every answer is grounded in cited source excerpts — click a citation to jump to its snippet.</p>
+      <div class="chat-wrap">
+        <div class="chat-log" id="chatLog">
+          <div class="empty-hint">No documents loaded yet. Go to <b>Documents</b> to load the sample corpus, then ask a question here.</div>
+        </div>
+        <div class="suggest-row" id="suggestRow"></div>
+        <div class="chat-input-row">
+          <input id="chatInput" type="text" placeholder="e.g. Was hot work permit HW-5502 issued safely?" />
+          <button class="btn" id="chatSend">Ask</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- GRAPH -->
+    <div class="view" id="view-graph">
+      <h2 class="view-title">Unified Knowledge Graph</h2>
+      <p class="view-sub">Entities extracted across every document — equipment, permits, standards, gas detectors — linked when they co-occur, surfacing relationships no single document shows on its own.</p>
+      <div class="graph-shell">
+        <div class="graph-canvas-wrap"><svg id="graphSvg"></svg></div>
+        <div class="graph-side">
+          <div class="legend">
+            <h3>Entity Types</h3>
+            <div class="legend-item"><span class="dot" style="background:#5B9BD5"></span> Equipment</div>
+            <div class="legend-item"><span class="dot" style="background:#F5A623"></span> Permit</div>
+            <div class="legend-item"><span class="dot" style="background:#3FBF7F"></span> Standard</div>
+            <div class="legend-item"><span class="dot" style="background:#E5484D"></span> Gas Detector</div>
+            <div class="legend-item"><span class="dot" style="background:#B08CD9"></span> Person / Other</div>
+          </div>
+          <div class="node-detail" id="nodeDetail">
+            <h3>Select a node</h3>
+            <p>Click any entity in the graph to see which documents mention it and what it's linked to.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMPLIANCE -->
+    <div class="view" id="view-compliance">
+      <h2 class="view-title">Compliance Gap Intelligence</h2>
+      <p class="view-sub">Deterministic rule checks against OISD / SOP / API standards, run across the entire corpus every time a document is ingested.</p>
+      <button class="btn ghost" id="rescanBtn" style="margin-bottom:16px;">↻ Re-scan corpus</button>
+      <div id="findingsList"></div>
+    </div>
+
+    <!-- DOCUMENTS -->
+    <div class="view" id="view-documents">
+      <h2 class="view-title">Document Corpus</h2>
+      <p class="view-sub">Load the bundled demo corpus (maintenance log, safety SOP, regulatory excerpt, inspection report) or upload your own .txt / .pdf documents.</p>
+      <div class="doc-actions">
+        <button class="btn" id="loadSampleBtn">Load sample corpus</button>
+        <button class="btn ghost" id="uploadBtn">Upload document</button>
+        <input type="file" id="uploadInput" accept=".txt,.pdf" />
+      </div>
+      <table>
+        <thead><tr><th>Filename</th><th>Type</th><th>Ingested</th><th>Size</th></tr></thead>
+        <tbody id="docsTable"></tbody>
+      </table>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const API = "";
+
+function switchView(name){
+  document.querySelectorAll('.rail button').forEach(b=>b.classList.toggle('active', b.dataset.view===name));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active', v.id==='view-'+name));
+  if(name==='graph') loadGraph();
+  if(name==='compliance') loadCompliance();
+  if(name==='documents') loadDocuments();
+}
+document.querySelectorAll('.rail button').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));
+
+async function refreshStats(){
+  const r = await fetch(API+'/api/stats').then(r=>r.json()).catch(()=>null);
+  if(!r) return;
+  document.getElementById('statDocs').textContent = r.documents;
+  document.getElementById('statEntities').textContent = r.entities;
+  document.getElementById('statFindings').textContent = r.compliance_findings;
+  const pill = document.getElementById('llmPill');
+  if(r.llm_available){ pill.textContent='LLM synthesis on'; pill.className='llm-pill on'; }
+  else { pill.textContent='extractive mode'; pill.className='llm-pill off'; }
+}
+
+/* ---------------- Documents ---------------- */
+async function loadDocuments(){
+  const docs = await fetch(API+'/api/documents').then(r=>r.json());
+  const tbody = document.getElementById('docsTable');
+  tbody.innerHTML = docs.map(d=>`
+    <tr>
+      <td>${d.filename}</td>
+      <td><span class="type-badge">${d.doc_type}</span></td>
+      <td style="font-family:var(--font-mono);font-size:11px;color:var(--muted)">${new Date(d.ingested_at).toLocaleString()}</td>
+      <td style="font-family:var(--font-mono);font-size:11px;color:var(--muted)">${d.chars.toLocaleString()} chars</td>
+    </tr>`).join('') || `<tr><td colspan="4" style="color:var(--muted);text-align:center;padding:24px;">No documents ingested yet.</td></tr>`;
+  refreshStats();
+}
+document.getElementById('loadSampleBtn').addEventListener('click', async (e)=>{
+  e.target.disabled = true; e.target.textContent = 'Loading…';
+  await fetch(API+'/api/ingest/sample-corpus', {method:'POST'});
+  e.target.disabled = false; e.target.textContent = 'Load sample corpus';
+  loadDocuments();
+  buildSuggestions();
+});
+document.getElementById('uploadBtn').addEventListener('click', ()=> document.getElementById('uploadInput').click());
+document.getElementById('uploadInput').addEventListener('change', async (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const fd = new FormData(); fd.append('file', file);
+  await fetch(API+'/api/ingest/upload', {method:'POST', body: fd});
+  loadDocuments();
+});
+
+/* ---------------- Copilot ---------------- */
+const SUGGESTIONS = [
+  "Was hot work permit HW-5502 issued safely?",
+  "What caused the vibration issue on P-204?",
+  "What does OISD-STD-144 say about bearing intervals?",
+  "Any unresolved corrosion findings?",
+];
+function buildSuggestions(){
+  document.getElementById('suggestRow').innerHTML = SUGGESTIONS.map(s=>`<div class="suggest-chip">${s}</div>`).join('');
+  document.querySelectorAll('.suggest-chip').forEach(c=>c.addEventListener('click',()=>{
+    document.getElementById('chatInput').value = c.textContent;
+    sendChat();
+  }));
+}
+buildSuggestions();
+
+let lastSources = [];
+function renderAnswer(text){
+  return text.replace(/\[(S\d+(?:,\s*S\d+)*)\]/g, (m, grp) => {
+    return grp.split(',').map(s=>`<span class="cite" data-sid="${s.trim()}">[${s.trim()}]</span>`).join('');
+  });
+}
+
+async function sendChat(){
+  const input = document.getElementById('chatInput');
+  const q = input.value.trim();
+  if(!q) return;
+  input.value = '';
+  const log = document.getElementById('chatLog');
+  const emptyHint = log.querySelector('.empty-hint'); if(emptyHint) emptyHint.remove();
+
+  log.insertAdjacentHTML('beforeend', `<div class="msg user"><div class="bubble"></div></div>`);
+  log.lastElementChild.querySelector('.bubble').textContent = q;
+
+  const botMsg = document.createElement('div');
+  botMsg.className = 'msg bot';
+  botMsg.innerHTML = `<div class="bubble">…thinking</div>`;
+  log.appendChild(botMsg);
+  log.scrollTop = log.scrollHeight;
+
+  const res = await fetch(API+'/api/chat', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({question:q})
+  }).then(r=>r.json());
+
+  lastSources = res.sources;
+  const bubble = botMsg.querySelector('.bubble');
+  bubble.innerHTML = renderAnswer(res.answer);
+  if(res.sources.length){
+    const row = document.createElement('div');
+    row.className = 'sources-row';
+    row.innerHTML = res.sources.map(s=>`<span class="source-chip" data-sid="${s.id}">${s.id} · ${s.filename}</span>`).join('');
+    botMsg.appendChild(row);
+  }
+  log.querySelectorAll('.cite, .source-chip').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const sid = el.dataset.sid;
+      const src = lastSources.find(s=>s.id===sid);
+      if(src) alert(`${sid} — ${src.filename}\n\n(Open this document to see the full excerpt; source doc_id: ${src.doc_id})`);
+    });
+  });
+  log.scrollTop = log.scrollHeight;
+  refreshStats();
+}
+document.getElementById('chatSend').addEventListener('click', sendChat);
+document.getElementById('chatInput').addEventListener('keydown', e=>{ if(e.key==='Enter') sendChat(); });
+
+/* ---------------- Compliance ---------------- */
+async function loadCompliance(){
+  const data = await fetch(API+'/api/compliance').then(r=>r.json());
+  renderFindings(data.findings);
+}
+function renderFindings(findings){
+  const el = document.getElementById('findingsList');
+  if(!findings.length){
+    el.innerHTML = `<div class="loading">No findings yet — load documents first, or the corpus is fully conformant.</div>`;
+    return;
+  }
+  el.innerHTML = findings.map(f=>{
+    const detail = f.detail;
+    const evidence = detail.evidence || detail.note || JSON.stringify(detail);
+    return `
+    <div class="finding-card ${f.severity}">
+      <div class="finding-head">
+        <h4>${f.rule}</h4>
+        <span class="sev-badge ${f.severity}">${f.status==='pass'?'PASS':f.severity}</span>
+      </div>
+      <div class="finding-ref">Ref: ${f.standard_ref}</div>
+      <div class="finding-evidence">${evidence}</div>
+    </div>`;
+  }).join('');
+}
+document.getElementById('rescanBtn').addEventListener('click', async ()=>{
+  const r = await fetch(API+'/api/compliance/rescan', {method:'POST'}).then(r=>r.json());
+  renderFindings(r.findings);
+  refreshStats();
+});
+
+/* ---------------- Graph ---------------- */
+async function loadGraph(){
+  const data = await fetch(API+'/api/graph').then(r=>r.json());
+  drawGraph(data);
+}
+const TYPE_COLOR = {
+  equipment:'#5B9BD5', permit:'#F5A623', standard:'#3FBF7F',
+  gas_detector:'#E5484D', person:'#B08CD9', hazard_condition:'#B08CD9'
+};
+function drawGraph(data){
+  const svg = document.getElementById('graphSvg');
+  const wrap = svg.parentElement;
+  const W = wrap.clientWidth, H = wrap.clientHeight;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  if(!data.nodes.length){
+    svg.innerHTML = `<text x="${W/2}" y="${H/2}" fill="#7C8CA6" font-family="IBM Plex Mono" font-size="12" text-anchor="middle">No entities yet — load documents first.</text>`;
+    return;
+  }
+  // simple radial layout grouped by type, then a few relaxation passes
+  const nodes = data.nodes.map((n,i)=>({...n}));
+  const cx=W/2, cy=H/2, R=Math.min(W,H)/2 - 70;
+  nodes.forEach((n,i)=>{
+    const a = (i/nodes.length) * Math.PI*2;
+    n.x = cx + R*Math.cos(a); n.y = cy + R*Math.sin(a);
+  });
+  const idIndex = {}; nodes.forEach((n,i)=>idIndex[n.id]=i);
+  const edges = data.edges.filter(e=>idIndex[e.source]!==undefined && idIndex[e.target]!==undefined);
+
+  for(let iter=0; iter<200; iter++){
+    // repulsion
+    for(let i=0;i<nodes.length;i++){
+      for(let j=i+1;j<nodes.length;j++){
+        let dx=nodes[j].x-nodes[i].x, dy=nodes[j].y-nodes[i].y;
+        let dist = Math.sqrt(dx*dx+dy*dy)||1;
+        const force = 900/(dist*dist);
+        dx/=dist; dy/=dist;
+        nodes[i].x -= dx*force; nodes[i].y -= dy*force;
+        nodes[j].x += dx*force; nodes[j].y += dy*force;
+      }
+    }
+    // attraction along edges
+    edges.forEach(e=>{
+      const a=nodes[idIndex[e.source]], b=nodes[idIndex[e.target]];
+      let dx=b.x-a.x, dy=b.y-a.y;
+      const dist=Math.sqrt(dx*dx+dy*dy)||1;
+      const force=(dist-90)*0.02;
+      dx/=dist; dy/=dist;
+      a.x += dx*force; a.y += dy*force;
+      b.x -= dx*force; b.y -= dy*force;
+    });
+    // recenter + bound
+    nodes.forEach(n=>{
+      n.x = Math.max(40, Math.min(W-40, n.x));
+      n.y = Math.max(40, Math.min(H-40, n.y));
+    });
+  }
+
+  const lines = edges.map(e=>{
+    const a=nodes[idIndex[e.source]], b=nodes[idIndex[e.target]];
+    return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#28405E" stroke-width="${Math.min(1+e.weight*0.5,4)}" />`;
+  }).join('');
+
+  const circles = nodes.map(n=>{
+    const color = TYPE_COLOR[n.type] || '#B08CD9';
+    const r = 7 + Math.min(n.doc_count*2, 10);
+    return `<g class="graph-node" data-id="${n.id}" style="cursor:pointer">
+      <circle cx="${n.x}" cy="${n.y}" r="${r}" fill="${color}" fill-opacity="0.85" stroke="${color}" stroke-width="1.5"/>
+      <text x="${n.x}" y="${n.y - r - 6}" fill="#E8EDF4" font-family="IBM Plex Mono" font-size="10" text-anchor="middle">${n.label}</text>
+    </g>`;
+  }).join('');
+
+  svg.innerHTML = `<g>${lines}${circles}</g>`;
+
+  svg.querySelectorAll('.graph-node').forEach(g=>{
+    g.addEventListener('click', ()=>{
+      const id = g.dataset.id;
+      const node = data.nodes.find(n=>n.id===id);
+      const linked = data.edges.filter(e=>e.source===id||e.target===id)
+        .map(e=> e.source===id ? e.target : e.source)
+        .map(nid=> data.nodes.find(n=>n.id===nid)?.label).filter(Boolean);
+      document.getElementById('nodeDetail').innerHTML = `
+        <h3>${node.label}</h3>
+        <p>Type: ${node.type}</p>
+        <p>Mentioned in ${node.doc_count} document(s)</p>
+        <p>Linked to: ${linked.length ? linked.join(', ') : '—'}</p>`;
+    });
+  });
+}
+
+refreshStats();
+</script>
+</body>
+</html>
